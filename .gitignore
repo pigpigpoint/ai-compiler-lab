@@ -1,0 +1,46 @@
+# Build outputs
+build/
+mlir/build/
+cmake-build-*/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+compile_commands.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated models and large profiling artifacts
+*.onnx
+*.pt
+*.pth
+*.ncu-rep
+*.nsys-rep
+*.perf
+perf.data*
+*.sqlite
+
+# Temporary benchmark outputs
+benchmarks/results/*
+!benchmarks/results/.gitkeep
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*.tmp
+
+# Local tooling caches
+.cache/
+.clangd/
+.quest/*.tmp

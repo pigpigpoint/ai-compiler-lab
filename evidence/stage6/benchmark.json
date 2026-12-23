@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "stage": 6,
+  "status": "template",
+  "template_marker": "TEMPLATE / NOT PASSED",
+  "measurement_mode": "unknown",
+  "correctness": {
+    "all_passed": false
+  },
+  "comparison": {
+    "best_speedup": null,
+    "geomean_speedup": null,
+    "threshold_passed": false
+  },
+  "note": "Placeholder for Stage 6 (Triton/GPU 或第二硬件后端). Generate the real report with the stage measurement command; never fabricate speedups."
+}

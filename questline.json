@@ -1,0 +1,566 @@
+{
+  "schema_version": 1,
+  "questline_version": "1.0.0",
+  "title": "AI Compiler Engineer Questline",
+  "description": "面向 AI 编译器与加速库工程师社招准备的分阶段工程闯关主线。关卡严格顺序解锁，每关必须提交真实测试、量化证据、设计文档与复盘。",
+  "updated_at": "2026-12-23",
+  "rules": {
+    "strict_sequence": true,
+    "no_fake_performance": true,
+    "template_marker": "TEMPLATE / NOT PASSED",
+    "manual_state_edit_forbidden": true
+  },
+  "stages": [
+    {
+      "id": 1,
+      "slug": "engineering-baseline",
+      "title": "C++/Python 工程基线、绑定与 GEMM 优化",
+      "goal": "把最小算子工程做成可构建、可测试、可绑定、可基准测试、可复现的工程基线；实现 cache-blocked gemm_tiled 并用数据证明收益。",
+      "skills": [
+        "C++17 与 CMake",
+        "Python ctypes / C ABI",
+        "GEMM 缓存分块与访存局部性",
+        "正确性测试与性能基准设计"
+      ],
+      "deliverables": [
+        "在 src/kernels/optimized.cpp 中实现 gemm_tiled，保持公开函数签名和边界语义不变",
+        "在 src/bindings/ai_compiler_lab.py 中接通 gemm_tiled 的 ctypes 绑定",
+        "C++ 与 Python 测试全部通过，覆盖非方阵、非整除尺寸、k=0 与非法指针",
+        "运行 benchmark 并产出真实 JSON，gemm_tiled 相对 gemm_naive 满足速度阈值",
+        "完成设计说明与复盘，记录分块选择、误差、瓶颈和下一步"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/stage1/tests.txt",
+          "kind": "test_log",
+          "min_chars": 120,
+          "description": "CTest 的完整文本输出，必须包含测试通过证据且不能包含失败项"
+        },
+        {
+          "path": "evidence/stage1/benchmark.json",
+          "kind": "benchmark",
+          "min_speedup": 1.1,
+          "allow_fallback": false,
+          "description": "由 benchmarks/bench_kernels.py 生成的本地 CPU 基准报告"
+        },
+        {
+          "path": "evidence/stage1/design.md",
+          "kind": "markdown",
+          "min_chars": 500,
+          "description": "gemm_tiled 设计：数据布局、分块策略、边界处理、误差与性能预期"
+        },
+        {
+          "path": "evidence/stage1/retrospective.md",
+          "kind": "markdown",
+          "min_chars": 250,
+          "description": "本关复盘：实际数据、踩坑、未解决问题与下一关入口"
+        }
+      ],
+      "commands": [
+        ["cmake", "-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Release"],
+        ["cmake", "--build", "build", "-j"],
+        ["ctest", "--test-dir", "build", "--output-on-failure", "-R", "^(reference_kernels|python_bindings|stage1_gate|stage1_python_gate)$"]
+      ],
+      "measurement": {
+        "evidence": "evidence/stage1/benchmark.json",
+        "kind": "benchmark",
+        "min_speedup": 1.1,
+        "allow_fallback": false,
+        "command": [
+          "python3",
+          "benchmarks/bench_kernels.py",
+          "--quick",
+          "--min-speedup",
+          "1.1",
+          "--quiet"
+        ],
+        "output_flag": "--output",
+        "timeout_seconds": 300
+      },
+      "source_checks": [
+        {
+          "path": "src/kernels/optimized.cpp",
+          "forbidden_regex": "TODO\\(Stage 1\\)|Status::not_implemented",
+          "message": "gemm_tiled is still the Stage 1 placeholder"
+        },
+        {
+          "path": "src/bindings/ai_compiler_lab.py",
+          "forbidden_regex": "NotImplementedError|Stage 1 TODO",
+          "message": "Python gemm_tiled binding is still a placeholder"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "ir-mlir-frontend",
+      "title": "图 IR、自定义 Dialect、Verifier 与基础 Pass",
+      "goal": "定义可验证的 AI 图 IR，覆盖 matmul/add/relu/softmax/conv2d，完成导入器、Verifier、常量折叠/CSE 等基础 Pass，并建立 IR 级测试。",
+      "skills": [
+        "MLIR / 编译器 IR 基础",
+        "Dialect 与 Operation 建模",
+        "Verifier 与类型/形状系统",
+        "Parser / Importer 与 Pass Pipeline",
+        "lit / FileCheck 或等价 IR 回归测试"
+      ],
+      "deliverables": [
+        "实现自定义 AI Dialect 或明确标注为教学用等价 IR；若声称 MLIR 必须实际使用 MLIR",
+        "实现 matmul、add、relu、softmax、conv2d 及必要常量、返回等操作",
+        "实现 Verifier，至少拒绝形状不匹配、rank/类型错误与非法属性",
+        "实现导入器与至少一个 canonicalization/CSE/常量折叠 Pass",
+        "提供正反例 IR 测试、Pass 前后 IR 对比与量化 IR 指标"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/stage2/tests.txt",
+          "kind": "test_log",
+          "min_chars": 120,
+          "description": "Verifier 正反例、IR 导入与 Pass 回归测试输出"
+        },
+        {
+          "path": "evidence/stage2/ir_metrics.json",
+          "kind": "json",
+          "required_keys": ["status", "stage"],
+          "required_nonempty": ["metrics"],
+          "description": "IR 量化指标：操作数、Verifier 用例数、Pass 前后节点数等"
+        },
+        {
+          "path": "evidence/stage2/dialect.mlir",
+          "kind": "file",
+          "min_chars": 200,
+          "description": "Dialect 示例或自定义 IR 文本，包含至少一个 matmul+relu 图"
+        },
+        {
+          "path": "evidence/stage2/design.md",
+          "kind": "markdown",
+          "min_chars": 600,
+          "description": "IR 类型系统、操作语义、Verifier 规则、Pass 设计与 MLIR 使用说明"
+        },
+        {
+          "path": "evidence/stage2/retrospective.md",
+          "kind": "markdown",
+          "min_chars": 300,
+          "description": "本关复盘：抽象是否够用、与后续 Lowering 的接口边界、风险"
+        }
+      ],
+      "commands": [
+        ["bash", "stages/stage2/verify.sh"]
+      ],
+      "measurement": {
+        "evidence": "evidence/stage2/ir_metrics.json",
+        "kind": "json",
+        "required_keys": ["status", "stage"],
+        "required_nonempty": ["metrics"],
+        "command": [
+          "python3",
+          "stages/stage2/measure.py",
+          "--quiet"
+        ],
+        "output_flag": "--output",
+        "timeout_seconds": 180
+      }
+    },
+    {
+      "id": 3,
+      "slug": "graph-optimization-fusion",
+      "title": "图优化、算子融合与收益分析",
+      "goal": "在 IR 上实现常量折叠、DCE、CSE、布局传播与算子融合，至少完成 matmul+bias+relu 及连续 elementwise 融合，并用可执行结果和性能数据验证。",
+      "skills": [
+        "数据流分析与图优化",
+        "算子融合合法性判断",
+        "布局传播与形状推导",
+        "寄存器/访存压力评估",
+        "优化前后正确性与性能对比"
+      ],
+      "deliverables": [
+        "实现常量折叠、死代码消除、公共子表达式消除等基础优化 Pass",
+        "实现 matmul+bias+relu 融合与至少一条 elementwise 链融合",
+        "证明融合前后数值一致，给出融合 legality 条件",
+        "在真实可执行后端上对比 fused 与 unfused，产出可复现 benchmark JSON",
+        "在设计文档中分析融合减少的访存、增加的寄存器压力与适用边界"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/stage3/tests.txt",
+          "kind": "test_log",
+          "min_chars": 120,
+          "description": "图优化合法性、数值一致性、Fallback 路径与融合回归测试输出"
+        },
+        {
+          "path": "evidence/stage3/benchmark.json",
+          "kind": "benchmark",
+          "min_speedup": 1.05,
+          "allow_fallback": false,
+          "description": "本机可执行后端的 fused vs unfused 性能对比，必须包含正确性状态"
+        },
+        {
+          "path": "evidence/stage3/design.md",
+          "kind": "markdown",
+          "min_chars": 600,
+          "description": "优化 Pass 顺序、融合条件、布局推导、内存与寄存器影响分析"
+        },
+        {
+          "path": "evidence/stage3/retrospective.md",
+          "kind": "markdown",
+          "min_chars": 300,
+          "description": "融合收益/回退案例复盘与对 Lowering 的输入契约"
+        }
+      ],
+      "commands": [
+        ["bash", "stages/stage3/verify.sh"]
+      ],
+      "measurement": {
+        "evidence": "evidence/stage3/benchmark.json",
+        "kind": "benchmark",
+        "min_speedup": 1.05,
+        "allow_fallback": false,
+        "command": [
+          "python3",
+          "stages/stage3/benchmark.py",
+          "--quick",
+          "--quiet"
+        ],
+        "output_flag": "--output",
+        "timeout_seconds": 300
+      }
+    },
+    {
+      "id": 4,
+      "slug": "lowering-tiling-vectorization",
+      "title": "Lowering、Tiling、向量化、Bufferization 与内存规划",
+      "goal": "把融合后的高层 IR 合法化并 Lower 到可检查的目标表示，完成 Tiling、向量化、Bufferization、workspace 分配与调度实验。",
+      "skills": [
+        "Legalization 与 Conversion Pattern",
+        "Tiling 与循环变换",
+        "Vectorization / SIMD 或目标 ISA",
+        "Bufferization 与内存规划",
+        "指令调度、双缓冲与 workspace 生命周期"
+      ],
+      "deliverables": [
+        "实现从自定义 AI Dialect 到低层表示/LLVM IR 的 Conversion/Lowering 路径",
+        "实现可配置 tiling、向量化与 bufferization，明确对齐、边界和 workspace 约束",
+        "至少完成一个调度实验（循环顺序/分块/双缓冲），并保留 lowering 前后 IR 证据",
+        "在可执行主机后端实测，或在无目标硬件时提供明确标注的静态代码生成证据",
+        "验证生成代码或 IR 正确性，并记录资源/代码质量量化指标"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/stage4/tests.txt",
+          "kind": "test_log",
+          "min_chars": 120,
+          "description": "Lowering、tiling、bufferization、workspace 与生成代码检查输出"
+        },
+        {
+          "path": "evidence/stage4/benchmark.json",
+          "kind": "benchmark",
+          "min_speedup": 1.0,
+          "allow_fallback": true,
+          "description": "本机执行结果；无目标硬件时允许 fallback，但必须给出静态指标且禁止伪造运行时加速比"
+        },
+        {
+          "path": "evidence/stage4/design.md",
+          "kind": "markdown",
+          "min_chars": 700,
+          "description": "Lowering 规则、内存规划、tiling/向量化参数、目标硬件与 fallback 说明"
+        },
+        {
+          "path": "evidence/stage4/retrospective.md",
+          "kind": "markdown",
+          "min_chars": 300,
+          "description": "Lowering 复杂度、性能拐点、失败案例与目标硬件下一步"
+        }
+      ],
+      "commands": [
+        ["bash", "stages/stage4/verify.sh"]
+      ],
+      "measurement": {
+        "evidence": "evidence/stage4/benchmark.json",
+        "kind": "benchmark",
+        "min_speedup": 1.0,
+        "allow_fallback": true,
+        "command": [
+          "python3",
+          "stages/stage4/benchmark.py",
+          "--quick",
+          "--quiet"
+        ],
+        "output_flag": "--output",
+        "timeout_seconds": 300
+      }
+    },
+    {
+      "id": 5,
+      "slug": "kernel-library-roofline",
+      "title": "加速库、手写算子优化与 Roofline",
+      "goal": "构建可复用算子库，完成高性能 GEMM 与融合 Softmax/LayerNorm，对比编译器生成 kernel 与手写 kernel，并用 Roofline 解释瓶颈。",
+      "skills": [
+        "高性能 GEMM / 分块 / 微内核",
+        "融合 Softmax / LayerNorm 数值稳定实现",
+        "编译器生成与手写 Kernel 取舍",
+        "消融实验（ablation）",
+        "Roofline、算术强度与带宽估算"
+      ],
+      "deliverables": [
+        "提供可复用算子库接口，至少覆盖 GEMM、Softmax、LayerNorm",
+        "实现编译器生成路径与手写优化路径，并保证数值一致",
+        "完成至少 3 组消融实验（分块、向量化、融合/调度）",
+        "用 benchmark 对比 reference / compiler / hand-written，产出真实数据",
+        "完成 Roofline 分析，区分计算受限、带宽受限与 launch/调度开销"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/stage5/tests.txt",
+          "kind": "test_log",
+          "min_chars": 120,
+          "description": "算子库、数值稳定性与编译器/手写一致性测试输出"
+        },
+        {
+          "path": "evidence/stage5/benchmark.json",
+          "kind": "benchmark",
+          "min_speedup": 1.1,
+          "allow_fallback": false,
+          "description": "本机实测：优化实现相对 reference 的性能收益与正确性状态"
+        },
+        {
+          "path": "evidence/stage5/roofline.md",
+          "kind": "markdown",
+          "min_chars": 500,
+          "description": "Roofline 推导、带宽/算力假设、实测点与瓶颈结论"
+        },
+        {
+          "path": "evidence/stage5/design.md",
+          "kind": "markdown",
+          "min_chars": 700,
+          "description": "算子库 API、微内核、融合策略、消融设计与编译路径对比"
+        },
+        {
+          "path": "evidence/stage5/retrospective.md",
+          "kind": "markdown",
+          "min_chars": 300,
+          "description": "优化收益、收益递减点、测量噪声与工程取舍复盘"
+        }
+      ],
+      "commands": [
+        ["bash", "stages/stage5/verify.sh"]
+      ],
+      "measurement": {
+        "evidence": "evidence/stage5/benchmark.json",
+        "kind": "benchmark",
+        "min_speedup": 1.1,
+        "allow_fallback": false,
+        "command": [
+          "python3",
+          "stages/stage5/benchmark.py",
+          "--quick",
+          "--quiet"
+        ],
+        "output_flag": "--output",
+        "timeout_seconds": 300
+      }
+    },
+    {
+      "id": 6,
+      "slug": "second-backend-triton-or-target",
+      "title": "Triton/GPU 或第二硬件后端",
+      "goal": "拓展到 GPU/Triton 或第二目标后端（RVV/SVE2/LLVM 目标代码），掌握目标相关 IR、自动调优或代码生成，并诚实处理无硬件环境。",
+      "skills": [
+        "Triton Kernel / Autotune（有 GPU 时）",
+        "目标相关 Lowering 与代码生成",
+        "RVV / Arm SVE2 / NVPTX 目标差异",
+        "IR / PTX / Assembly 分析",
+        "无硬件环境的合法 fallback 与静态验证"
+      ],
+      "deliverables": [
+        "选择 Triton/GPU 或第二硬件后端，并记录目标、工具链与实测/静态验证模式",
+        "实现 MatMul 与至少一个融合算子（Softmax 或 LayerNorm）的第二后端路径",
+        "若本机有可用 GPU/目标硬件，完成 autotune、IR/PTX 分析与真实性能对比",
+        "若无 GPU/目标硬件，只能产出静态代码生成/反汇编指标，并明确标记 fallback，禁止伪造性能",
+        "记录与主机后端共享的 IR 契约及后端差异"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/stage6/tests.txt",
+          "kind": "test_log",
+          "min_chars": 120,
+          "description": "第二后端正确性、代码生成与 fallback 验证输出"
+        },
+        {
+          "path": "evidence/stage6/benchmark.json",
+          "kind": "benchmark",
+          "min_speedup": 1.0,
+          "allow_fallback": true,
+          "description": "有目标硬件时给出真实加速比；无硬件时使用 fallback 并给出静态指标"
+        },
+        {
+          "path": "evidence/stage6/design.md",
+          "kind": "markdown",
+          "min_chars": 700,
+          "description": "目标硬件、Triton/LLVM 路径、autotune/调度设计、IR/PTX/Assembly 分析"
+        },
+        {
+          "path": "evidence/stage6/retrospective.md",
+          "kind": "markdown",
+          "min_chars": 300,
+          "description": "目标差异、工具链限制、无硬件时的边界与诚实性复盘"
+        }
+      ],
+      "commands": [
+        ["bash", "stages/stage6/verify.sh"]
+      ],
+      "measurement": {
+        "evidence": "evidence/stage6/benchmark.json",
+        "kind": "benchmark",
+        "min_speedup": 1.0,
+        "allow_fallback": true,
+        "command": [
+          "python3",
+          "stages/stage6/benchmark.py",
+          "--quick",
+          "--quiet"
+        ],
+        "output_flag": "--output",
+        "timeout_seconds": 300
+      }
+    },
+    {
+      "id": 7,
+      "slug": "framework-integration-quantization",
+      "title": "AI 框架集成、算子覆盖率与 INT8 量化",
+      "goal": "打通 PyTorch/ONNX 图导入、算子覆盖与 fallback，完成 INT8 PTQ 对一个小模型的量化，并比较 FP32/INT8 的精度与性能。",
+      "skills": [
+        "PyTorch / ONNX 图导出与导入",
+        "算子覆盖、图切分与 Fallback",
+        "校准、INT8 量化与反量化",
+        "Accuracy / Latency 联合评估",
+        "模型级正确性与回归测试"
+      ],
+      "deliverables": [
+        "实现至少一个真实框架输入路径（PyTorch 或 ONNX）；若依赖缺失，必须明确标注替代路径，不能声称已完成真实框架集成",
+        "统计算子覆盖率、fallback 比例与不支持算子原因",
+        "实现 INT8 PTQ 校准与推理路径，至少覆盖 GEMM 与一个融合算子",
+        "在固定小模型/固定输入上比较 FP32 与 INT8 精度和延迟",
+        "提供可复现的 accuracy.json 与 benchmark.json"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/stage7/tests.txt",
+          "kind": "test_log",
+          "min_chars": 120,
+          "description": "框架导入、fallback、量化与模型级回归测试输出"
+        },
+        {
+          "path": "evidence/stage7/accuracy.json",
+          "kind": "json",
+          "required_keys": ["status", "stage"],
+          "required_nonempty": ["accuracy"],
+          "description": "FP32/INT8 精度、校准误差与算子覆盖率指标"
+        },
+        {
+          "path": "evidence/stage7/benchmark.json",
+          "kind": "benchmark",
+          "min_speedup": 1.0,
+          "allow_fallback": true,
+          "description": "FP32 与 INT8 的本机延迟/吞吐对比；无目标硬件时允许明确标注 fallback"
+        },
+        {
+          "path": "evidence/stage7/design.md",
+          "kind": "markdown",
+          "min_chars": 700,
+          "description": "框架导入、图切分、量化方案、校准集、精度与性能方法"
+        },
+        {
+          "path": "evidence/stage7/retrospective.md",
+          "kind": "markdown",
+          "min_chars": 300,
+          "description": "量化误差来源、fallback 性能损失、框架版本兼容复盘"
+        }
+      ],
+      "commands": [
+        ["bash", "stages/stage7/verify.sh"]
+      ],
+      "measurement": {
+        "evidence": "evidence/stage7/benchmark.json",
+        "kind": "benchmark",
+        "min_speedup": 1.0,
+        "allow_fallback": true,
+        "command": [
+          "python3",
+          "stages/stage7/benchmark.py",
+          "--quick",
+          "--quiet"
+        ],
+        "output_flag": "--output",
+        "timeout_seconds": 300
+      }
+    },
+    {
+      "id": 8,
+      "slug": "system-integration-career-delivery",
+      "title": "系统集成、性能工程与求职交付",
+      "goal": "把工程收口为可复现的 v1.0：一键构建/测试/基准、CI、架构文档、性能报告、三个项目故事与简历条目，完成最终 Boss 验收。",
+      "skills": [
+        "一键构建与可复现性",
+        "CI 与回归门禁",
+        "性能工程报告",
+        "系统架构表达",
+        "项目复盘与面试叙事"
+      ],
+      "deliverables": [
+        "提供一键 build/test/benchmark 入口与 CI 配置，CI 不依赖未安装硬件",
+        "完成架构文档和最终性能报告，所有数字可追溯到原始 JSON 或日志",
+        "整理 3 个可讲述的项目故事：问题、方案、指标、取舍",
+        "给出针对 AI 编译器/加速库岗位的简历条目与面试问答提纲",
+        "执行全量验收并生成最终 benchmark 与证据"
+      ],
+      "evidence": [
+        {
+          "path": "evidence/stage8/tests.txt",
+          "kind": "test_log",
+          "min_chars": 160,
+          "description": "一键全量测试与 CI 等价命令的完整通过输出"
+        },
+        {
+          "path": "evidence/stage8/benchmark.json",
+          "kind": "benchmark",
+          "min_speedup": 1.0,
+          "allow_fallback": false,
+          "description": "最终本机端到端基准报告，必须可复现且与报告文档一致"
+        },
+        {
+          "path": "evidence/stage8/architecture.md",
+          "kind": "markdown",
+          "min_chars": 800,
+          "description": "编译器、运行时、算子库与测试系统的端到端架构与数据流"
+        },
+        {
+          "path": "evidence/stage8/resume.md",
+          "kind": "markdown",
+          "min_chars": 500,
+          "description": "三个项目故事、简历条目、STAR 面试提纲和指标出处"
+        },
+        {
+          "path": "evidence/stage8/retrospective.md",
+          "kind": "markdown",
+          "min_chars": 400,
+          "description": "全项目复盘、能力短板与后续 90 天计划"
+        }
+      ],
+      "commands": [
+        ["bash", "stages/stage8/verify.sh"]
+      ],
+      "measurement": {
+        "evidence": "evidence/stage8/benchmark.json",
+        "kind": "benchmark",
+        "min_speedup": 1.0,
+        "allow_fallback": false,
+        "command": [
+          "python3",
+          "stages/stage8/benchmark.py",
+          "--quick",
+          "--quiet"
+        ],
+        "output_flag": "--output",
+        "timeout_seconds": 300
+      }
+    }
+  ]
+}

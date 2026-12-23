@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "stage": 1,
+  "status": "template",
+  "template_marker": "TEMPLATE / NOT PASSED",
+  "measurement_mode": "unknown",
+  "correctness": {
+    "all_passed": false
+  },
+  "comparison": {
+    "best_speedup": null,
+    "geomean_speedup": null,
+    "threshold_passed": false
+  },
+  "note": "Placeholder for Stage 1 (C++/Python 工程基线、绑定与 GEMM 优化). Generate the real report with the stage measurement command; never fabricate speedups."
+}

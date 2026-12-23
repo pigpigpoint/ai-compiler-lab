@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "stage": 7,
+  "status": "template",
+  "template_marker": "TEMPLATE / NOT PASSED",
+  "measurement_mode": "unknown",
+  "correctness": {
+    "all_passed": false
+  },
+  "comparison": {
+    "best_speedup": null,
+    "geomean_speedup": null,
+    "threshold_passed": false
+  },
+  "note": "Placeholder for Stage 7 (AI 框架集成、算子覆盖率与 INT8 量化). Generate the real report with the stage measurement command; never fabricate speedups."
+}

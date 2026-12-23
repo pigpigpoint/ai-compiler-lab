@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "questline_version": "1.0.0",
+  "created_at": "2026-12-23T03:54:52+00:00",
+  "updated_at": "2026-12-23T03:54:52+00:00",
+  "current_stage": 1,
+  "quest_completed": false,
+  "stages": [
+    {
+      "id": 1,
+      "slug": "engineering-baseline",
+      "title": "C++/Python 工程基线、绑定与 GEMM 优化",
+      "status": "ACTIVE",
+      "completed_at": null,
+      "evidence_digest": null
+    },
+    {
+      "id": 2,
+      "slug": "ir-mlir-frontend",
+      "title": "图 IR、自定义 Dialect、Verifier 与基础 Pass",
+      "status": "LOCKED",
+      "completed_at": null,
+      "evidence_digest": null
+    },
+    {
+      "id": 3,
+      "slug": "graph-optimization-fusion",
+      "title": "图优化、算子融合与收益分析",
+      "status": "LOCKED",
+      "completed_at": null,
+      "evidence_digest": null
+    },
+    {
+      "id": 4,
+      "slug": "lowering-tiling-vectorization",
+      "title": "Lowering、Tiling、向量化、Bufferization 与内存规划",
+      "status": "LOCKED",
+      "completed_at": null,
+      "evidence_digest": null
+    },
+    {
+      "id": 5,
+      "slug": "kernel-library-roofline",
+      "title": "加速库、手写算子优化与 Roofline",
+      "status": "LOCKED",
+      "completed_at": null,
+      "evidence_digest": null
+    },
+    {
+      "id": 6,
+      "slug": "second-backend-triton-or-target",
+      "title": "Triton/GPU 或第二硬件后端",
+      "status": "LOCKED",
+      "completed_at": null,
+      "evidence_digest": null
+    },
+    {
+      "id": 7,
+      "slug": "framework-integration-quantization",
+      "title": "AI 框架集成、算子覆盖率与 INT8 量化",
+      "status": "LOCKED",
+      "completed_at": null,
+      "evidence_digest": null
+    },
+    {
+      "id": 8,
+      "slug": "system-integration-career-delivery",
+      "title": "系统集成、性能工程与求职交付",
+      "status": "LOCKED",
+      "completed_at": null,
+      "evidence_digest": null
+    }
+  ],
+  "transitions": [],
+  "state_hash": "0b9d2265e53328faad51956cd303bdea16a1f57db5b88877f9f92f7480716a10"
+}
